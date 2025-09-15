@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>🌱 Student Wellness Monitor</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{
+      --happy:#c8facc;
+      --neutral:#fff5c8;
+      --sad:#cfe9ff;
+      --card-bg: rgba(255,255,255,0.95);
+      --shadow: 0 6px 20px rgba(0,0,0,0.15);
+      --accent: #6c63ff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; padding:0;
+      font-family: "Poppins", Arial, sans-serif;
+      background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+      min-height:100vh;
+      display:flex; justify-content:center; align-items:flex-start;
+      padding:20px;
+      transition: background 0.6s ease;
+    }
+    .container{
+      width:100%; max-width:800px;
+      background: var(--card-bg);
+      border-radius:20px;
+      box-shadow: var(--shadow);
+      padding:25px;
+      animation: fadeIn 1s ease;
+    }
+    h1{
+      text-align:center;
+      font-size:2rem;
+      margin-bottom:10px;
+    }
+    .emoji{
+      font-size:2.2rem;
+    }
+    .input-section{
+      text-align:center;
+      margin-bottom:20px;
+    }
+    input[type=text]{
+      width:80%;
+      padding:12px;
+      border-radius:12px;
+      border:2px solid #ddd;
+      font-size:1rem;
+    }
+    button{
+      margin-top:10px;
+      padding:10px 20px;
+      border:none;
+      border-radius:12px;
+      font-size:1rem;
+      cursor:pointer;
+      background:var(--accent);
+      color:white;
+      transition: transform 0.2s;
+    }
+    button:hover{transform: scale(1.05);}
+    .message{
+      text-align:center;
+      font-size:1.2rem;
+      margin:15px 0;
+      font-weight:600;
+    }
+    .streak{
+      text-align:center;
+      font-size:1.2rem;
+      margin-bottom:15px;
+    }
+    table{
+      width:100%; border-collapse:collapse;
+      margin-top:15px;
+    }
+    th,td{
+      padding:8px; border:1px solid #ddd;
+      text-align:center;
+    }
+    canvas{margin-top:20px}
+    @keyframes fadeIn{
+      from{opacity:0; transform:translateY(20px)}
+      to{opacity:1; transform:translateY(0)}
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🌱 Student Wellness Monitor</h1>
+    <div class="input-section">
+      <input type="text" id="moodInput" placeholder="Type how you feel today...">
+      <br>
+      <button onclick="checkMood()">Check In</button>
+    </div>
+    <div class="message" id="message">Your mood will appear here 🌟</div>
+    <div class="streak" id="streak">🔥 Streak: 0 days</div>
+    <table>
+      <thead>
+        <tr><th>Date</th><th>Mood</th></tr>
+      </thead>
+      <tbody id="moodTable"></tbody>
+    </table>
+    <canvas id="moodChart"></canvas>
+  </div>
+
+<script>
+let moods = JSON.parse(localStorage.getItem("moods")||"[]");
+let streak = parseInt(localStorage.getItem("streak")||"0");
+let lastDate = localStorage.getItem("lastDate")||"";
+
+function checkMood(){
+  let text = document.getElementById("moodInput").value.toLowerCase();
+  if(!text) return;
+  let mood="Neutral 😐", color="var(--neutral)", msg="🌿 Stay balanced, you got this!";
+  if(text.includes("happy")||text.includes("good")||text.includes("great")){
+    mood="Happy 😀"; color="var(--happy)"; msg="🎉 Keep shining bright!";
+  }
+  else if(text.includes("sad")||text.includes("bad")||text.includes("upset")){
+    mood="Sad 😢"; color="var(--sad)"; msg="💙 Tough times pass. Stay strong!";
+  }
+  document.body.style.background=color;
+  document.getElementById("message").innerText=msg;
+
+  // Save mood
+  let today=new Date().toLocaleDateString();
+  moods.push({date:today,mood});
+  localStorage.setItem("moods",JSON.stringify(moods));
+
+  // Update streak
+  if(lastDate!==today){
+    let yest=new Date(); yest.setDate(yest.getDate()-1);
+    if(lastDate===yest.toLocaleDateString()){ streak++; }
+    else{ streak=1; }
+  }
+  lastDate=today;
+  localStorage.setItem("streak",streak);
+  localStorage.setItem("lastDate",lastDate);
+  
+  updateTable();
+  updateChart();
+  document.getElementById("streak").innerText=`🔥 Streak: ${streak} days`;
+}
+
+function updateTable(){
+  let table=document.getElementById("moodTable");
+  table.innerHTML="";
+  moods.forEach(m=>{
+    table.innerHTML+=`<tr><td>${m.date}</td><td>${m.mood}</td></tr>`;
+  });
+}
+
+function updateChart(){
+  let ctx=document.getElementById("moodChart").getContext("2d");
+  let labels=moods.map(m=>m.date);
+  let happy=moods.map(m=>m.mood.includes("Happy")?1:null);
+  let neutral=moods.map(m=>m.mood.includes("Neutral")?1:null);
+  let sad=moods.map(m=>m.mood.includes("Sad")?1:null);
+  if(window.moodChart){window.moodChart.destroy();}
+  window.moodChart=new Chart(ctx,{
+    type:"line",
+    data:{
+      labels:labels,
+      datasets:[
+        {label:"Happy 😀", data:happy, borderColor:"green", tension:0.4},
+        {label:"Neutral 😐", data:neutral, borderColor:"orange", tension:0.4},
+        {label:"Sad 😢", data:sad, borderColor:"red", tension:0.4}
+      ]
+    },
+    options:{responsive:true, scales:{y:{display:false}}}
+  });
+}
+
+updateTable(); updateChart();
+document.getElementById("streak").innerText=`🔥 Streak: ${streak} days`;
+</script>
+</body>
+</html>
